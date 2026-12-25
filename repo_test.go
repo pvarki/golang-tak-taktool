@@ -135,6 +135,15 @@ func TestCheckOutputFolder(t *testing.T) {
 			os.MkdirAll(filepath.Join(o, "1.2.3"), 0o755)
 			os.WriteFile(filepath.Join(o, "x.jpg"), nil, 0o644)
 		}, false},
+		"interrupted first run": {filepath.Join(base, "first"), func(o string) {
+			os.MkdirAll(filepath.Join(o, ".5.6.0.tmp"), 0o755)
+			os.WriteFile(filepath.Join(o, ".5.6.0.tmp", "a_plugin.apk.part"), nil, 0o644)
+			os.WriteFile(filepath.Join(o, repositoriesInfFilename+".tmp"), nil, 0o644)
+		}, true},
+		"leftover next to other files": {filepath.Join(base, "docs"), func(o string) {
+			os.MkdirAll(filepath.Join(o, ".5.6.0.tmp"), 0o755)
+			os.WriteFile(filepath.Join(o, "x.txt"), nil, 0o644)
+		}, false},
 		"same as apk folder":    {src, func(string) {}, false},
 		"parent of apk folder":  {base, func(string) {}, false},
 		"unrelated full folder": {filepath.Join(base, "home"), func(o string) { os.Mkdir(o, 0o755); os.WriteFile(filepath.Join(o, "x.txt"), nil, 0o644) }, false},

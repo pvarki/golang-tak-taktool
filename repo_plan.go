@@ -61,6 +61,7 @@ func checkOutputFolder(cfg *Config) error {
 	if len(entries) == 0 {
 		return nil
 	}
+	onlyLeftovers := true
 	for _, e := range entries {
 		n := e.Name()
 		if n == repositoriesInfFilename || n == "repository.inf" {
@@ -71,9 +72,31 @@ func checkOutputFolder(cfg *Config) error {
 				return nil
 			}
 		}
+		onlyLeftovers = onlyLeftovers && isLeftover(e)
+	}
+	// What the first run left when it was interrupted before any version
+	// folder was complete: the next run cleans it up
+	if onlyLeftovers {
+		return nil
 	}
 	return fmt.Errorf("%s does not look like an update folder (no repositories.inf, and no version folder with %s); "+
 		"refusing to change its contents. Check 'output' in %s", out, productInfzFilename, configFileName)
+}
+
+// isLeftover tells if an entry of the update folder is something an
+// interrupted run leaves: a .<version>.tmp or .<version>.old folder, or
+// repositories.inf.tmp.
+func isLeftover(e os.DirEntry) bool {
+	n := e.Name()
+	if !e.IsDir() {
+		return n == repositoriesInfFilename+".tmp"
+	}
+	for _, suffix := range []string{".tmp", ".old"} {
+		if strings.HasPrefix(n, ".") && strings.HasSuffix(n, suffix) && versionRe.MatchString(strings.TrimSuffix(n[1:], suffix)) {
+			return true
+		}
+	}
+	return false
 }
 
 func planRepository(cfg *Config) (*repoPlan, error) {
