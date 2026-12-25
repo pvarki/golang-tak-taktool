@@ -372,7 +372,11 @@ func readProductInf(f *zip.File) ([]productInfRow, error) {
 	if err != nil {
 		return nil, err
 	}
+	return parseProductInf(data)
+}
 
+// parseProductInf reads the rows of a product.inf file.
+func parseProductInf(data []byte) ([]productInfRow, error) {
 	var rows []productInfRow
 	for i, line := range strings.Split(string(data), "\n") {
 		line = strings.TrimRight(line, "\r")

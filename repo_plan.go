@@ -624,6 +624,7 @@ func (p *repoPlan) productInfzChanges(vp *versionPlan, dir string) (string, erro
 	var reasons, icons []string
 	if !bytes.Equal(old[productInfFilename], cur[productInfFilename]) {
 		reasons = append(reasons, "product.inf changed")
+		p.warnChangedApks(vp, old[productInfFilename], infos)
 	}
 	for _, a := range infos {
 		if !bytes.Equal(old[a.IconPath], cur[a.IconPath]) {
@@ -637,6 +638,34 @@ func (p *repoPlan) productInfzChanges(vp *versionPlan, dir string) (string, erro
 		reasons = append(reasons, "zip layout changed")
 	}
 	return strings.Join(reasons, "; "), nil
+}
+
+// warnChangedApks warns about apks of the version folder whose content
+// differs from the existing product.inf although their file name, package
+// and revision are the same: the file was changed after the last run (for
+// example damaged in a copy), and rebuilding product.infz would distribute
+// it as it is now.
+func (p *repoPlan) warnChangedApks(vp *versionPlan, oldInf []byte, infos []ApkInfo) {
+	rows, err := parseProductInf(oldInf)
+	if err != nil {
+		return
+	}
+	byPath := map[string]productInfRow{}
+	for _, row := range rows {
+		byPath[row.ApkPath] = row
+	}
+	for _, a := range infos {
+		row, ok := byPath[a.ApkPath]
+		if !ok || row.Package != a.Package || row.Revision != a.Revision || row.Hash == a.Hash {
+			continue
+		}
+		if a.srcPath != "" && filepath.Dir(a.srcPath) != filepath.Join(p.cfg.Output, vp.version) {
+			continue // a new apk from the apk folder, not the file in the version folder
+		}
+		p.warn("%s/%s: %s %s has the same revision as in product.inf but different content; "+
+			"the file changed after the last run. Run 'taktool check' and put back a good copy before applying",
+			vp.version, a.ApkPath, a.DisplayName, a.Version)
+	}
 }
 
 // zipContents returns the files of a zip by name.

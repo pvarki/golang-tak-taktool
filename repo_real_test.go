@@ -267,6 +267,35 @@ func TestRealCheckFindsProblems(t *testing.T) {
 	}
 }
 
+func TestRealRepoWarnsAboutChangedApk(t *testing.T) {
+	e := newRepoEnv(t, "versions: [5.8.0]\noutput: ../update\n")
+	e.apk("vns.apk", vnsApk(1, 0))
+	e.run(repoOptions{})
+
+	// Bytes added to the end of the apk in the update folder (a damaged
+	// copy): the apk can still be read, so repo would rebuild product.infz
+	// with the new sha256; the report must say that the file changed
+	f, err := os.OpenFile(filepath.Join(e.out, "5.8.0", "vns_plugin.apk"), os.O_APPEND|os.O_WRONLY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.Write([]byte("XXXX"))
+	f.Close()
+	report := e.run(repoOptions{dryRun: true})
+	if !strings.Contains(report, "5.8.0/vns_plugin.apk: VNS 4.1 has the same revision as in product.inf but different content") {
+		t.Errorf("report:\n%s", report)
+	}
+
+	// A newer revision from the apk folder is a normal update, not a warning
+	e2 := newRepoEnv(t, "versions: [5.8.0]\noutput: ../update\n")
+	e2.apk("vns.apk", vnsApk(1, 0))
+	e2.run(repoOptions{})
+	e2.apk("vns-new.apk", vnsApk(2, 0))
+	if r := e2.run(repoOptions{}); strings.Contains(r, "different content") {
+		t.Errorf("update reported as a changed apk:\n%s", r)
+	}
+}
+
 func TestRealRepoAtakVariant(t *testing.T) {
 	e := newRepoEnv(t, "versions: [5.8.0]\noutput: ../update\n")
 	atak := func(full bool) testApk {
