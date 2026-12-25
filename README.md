@@ -61,7 +61,7 @@ and 'taktool version' to see the version.
 ```
 
 `taktool version` shows the version and the Git commit the binary was built from, e.g.
-`taktool 2.0.0-dev (commit 1a2b3c4 2026-10-28, windows/amd64)`.
+`taktool 2.0.0 (commit 1a2b3c4 2026-10-28, windows/amd64)`.
 
 ### pluginspackage (pp)
 

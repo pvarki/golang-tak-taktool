@@ -8,10 +8,10 @@ import (
 
 // version is the taktool version. Release builds can set it with
 // -ldflags "-X main.version=2.0.0".
-var version = "2.0.0-dev"
+var version = "2.0.0"
 
 // versionString returns the version with the Git commit and date of the
-// build, e.g. "taktool 2.0.0-dev (commit 1a2b3c4 2026-10-28, windows/amd64)".
+// build, e.g. "taktool 2.0.0 (commit 1a2b3c4 2026-10-28, windows/amd64)".
 func versionString() string {
 	s := "taktool " + version
 	var rev, date string
